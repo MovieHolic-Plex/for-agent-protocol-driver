@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { launchEnv } from "../src/launch.ts";
 import { connect } from "../src/sdk.ts";
+import type { Spec } from "../src/specs.ts";
 import { stateDir } from "../src/state.ts";
 
 let root: string;
@@ -334,6 +336,15 @@ test("a steer that fails within the host's wait answers the failed shape, not a 
     expect(sent.turn_id).toBeUndefined();
     expect(await Bun.file(sent.receipt_path).json()).toMatchObject({ status: "failed" });
   } finally { delete process.env.BLOCK_SIGNAL; signal.stop(); }
+});
+
+test("a spec's env expands a leading ~ and ${NAME} from the host's environment, and leaves an unset name as written", () => {
+  process.env.FAPD_TEST_ROOT = "/srv/agents";
+  const env = launchEnv({ env: { HOME: "~/.accounts/a", AT: "${FAPD_TEST_ROOT}/b", KEEP: "x~/${FAPD_TEST_UNSET}" } } as unknown as Spec, {});
+  delete process.env.FAPD_TEST_ROOT;
+  expect(env.HOME).toBe(join(homedir(), ".accounts/a"));
+  expect(env.AT).toBe("/srv/agents/b");
+  expect(env.KEEP).toBe("x~/${FAPD_TEST_UNSET}");
 });
 
 test("the state folder resolves to an absolute path, so a receipt path means one file to every process", () => {

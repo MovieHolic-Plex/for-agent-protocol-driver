@@ -1,10 +1,16 @@
+import { homedir } from "node:os";
 import type { Spec } from "./specs.ts";
+
+/** A spec's `env` value may start with `~` and name the host's variables as `${NAME}`, so a spec file holds no machine's own paths.
+ * Both read the host's environment, before the spec's own values apply; an unset variable is left as written. */
+export const expandEnv = (value: string): string =>
+  value.replace(/^~(?=\/|$)/, homedir()).replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (whole, name: string) => process.env[name] ?? whole);
 
 /** The agent sees the host's environment, the spec's extra `env`, then the host's FOR_AGENT_PROTOCOL_* values; no other FOR_AGENT_PROTOCOL_* leaks in. */
 export function launchEnv(spec: Spec, host: Record<string, string>): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value;
-  Object.assign(env, spec.env);
+  for (const [key, value] of Object.entries(spec.env ?? {})) env[key] = expandEnv(value);
   for (const key of Object.keys(env)) if (key.startsWith("FOR_AGENT_PROTOCOL_")) delete env[key];
   return Object.assign(env, host);
 }

@@ -1,0 +1,29 @@
+{
+  "for-agent-protocol": 1,
+  "id": "agy-1",
+  "label": "Antigravity CLI (AG 1)",
+  "wire": "acp",
+  "command": [
+    "agy",
+    "--mode=default",
+    "acp",
+    "--disable-telemetry",
+    "--log-file",
+    "/dev/null"
+  ],
+  "env": {
+    "AGY_CLI_DISABLE_AUTO_UPDATE": "1",
+    "HOME": "~/.agy-usage/antigravity"
+  },
+  "acp": {
+    "versions": [
+      1
+    ],
+    "reasoning": [
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+    ]
+  }
+}
